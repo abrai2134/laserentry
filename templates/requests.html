@@ -14,11 +14,12 @@
 
 <div class="tabs">
   {% for st, t in [('pending','⏳ Pending'),('done','✔ Done'),('cancelled','✕ Cancelled'),('all','All')] %}
-    <a class="{{ 'on' if status == st }}" href="{{ url_for('requests_page', status=st, operator=args.get('operator',''), party=args.get('party','')) }}">{{ t }}</a>
+    <a class="{{ 'on' if status == st }}" href="{{ url_for('requests_page', status=st, operator=args.get('operator',''), party=args.get('party',''), model=args.get('model','')) }}">{{ t }}</a>
   {% endfor %}
 </div>
 <form class="filters" method="get">
   <input type="hidden" name="status" value="{{ status }}">
+  <label>Machine <select name="model" onchange="this.form.submit()"><option value="">All</option>{% for n in models|map(attribute='name')|unique|sort %}<option {{ 'selected' if args.get('model') == n }}>{{ n }}</option>{% endfor %}</select></label>
   <label>Operator <select name="operator" onchange="this.form.submit()"><option value="">All</option>{% for o in operators %}<option value="{{ o.id }}" {{ 'selected' if args.get('operator') == o.id|string }}>{{ o.full_name }}</option>{% endfor %}</select></label>
   <label>Party <input name="party" value="{{ args.get('party','') }}" onchange="this.form.submit()" placeholder="exact party name"></label>
   {% if status != 'pending' %}<label>From <input type="date" name="from" value="{{ args.get('from','') }}" onchange="this.form.submit()"></label>{% endif %}

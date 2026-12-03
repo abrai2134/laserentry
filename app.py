@@ -1214,6 +1214,9 @@ def requests_page():
     if request.args.get("party"):
         where.append("r.party=?")
         params.append(request.args["party"])
+    if request.args.get("model"):
+        where.append("r.model=?")
+        params.append(request.args["model"])
     if status != "pending":
         try:
             d1 = datetime.strptime(request.args.get("from", ""), "%Y-%m-%d").date()

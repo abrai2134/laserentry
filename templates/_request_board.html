@@ -3,23 +3,62 @@
 <div class="card board">
   <h2>📋 Laser cutting requests - status</h2>
   <p class="muted small">Updated {{ board.at|dt }} · refresh the page to see the latest.</p>
-  <h3>⏳ Pending ({{ board.pending|length }}) - first come first</h3>
+  {% set all_rows = board.pending + board.done %}
+  <div class="filters boardfilter">
+    <label>Machine <select id="bfModel"><option value="">All</option>
+      {% for m in all_rows|map(attribute='model')|unique|sort %}<option>{{ m }}</option>{% endfor %}</select></label>
+    <label>Operator <select id="bfOp"><option value="">All</option>
+      {% for o in all_rows|map(attribute='operator_name')|reject('none')|unique|sort %}<option>{{ o }}</option>{% endfor %}</select></label>
+    <button type="button" class="btn alt" id="bfClear">Show all</button>
+  </div>
+  <h3>⏳ Pending (<span id="bfPendN">{{ board.pending|length }}</span>) - first come first</h3>
   <div class="tablewrap"><table>
     <thead><tr><th>#</th><th>Requested</th><th>Request by</th><th>Party</th><th>Model</th><th class="num">Qty</th><th>Lots to cut</th><th>Operator</th><th>Waiting</th></tr></thead>
     <tbody>{% for r in board.pending %}
-      <tr><td class="muted">{{ loop.index }}</td><td>{{ r.created_at|dt }}</td><td>{{ r.made_by }}</td><td><b>{{ r.party }}</b></td>
+      <tr class="bfrow bfpend" data-model="{{ r.model }}" data-op="{{ r.operator_name or '' }}"><td class="muted bfnum">{{ loop.index }}</td><td>{{ r.created_at|dt }}</td><td>{{ r.made_by }}</td><td><b>{{ r.party }}</b></td>
         <td class="code">{{ r.model }}</td><td class="num"><b>{{ r.qty }}</b></td><td>{% include '_lots.html' %}</td><td>{{ r.operator_name or '-' }}</td>
         <td><span class="tag run">pending {{ fmt_minutes(minutes_between(r.created_at, now_str())) }}</span></td></tr>
-    {% else %}<tr><td colspan="9" class="muted">No pending requests.</td></tr>{% endfor %}</tbody>
+    {% else %}<tr><td colspan="9" class="muted">No pending requests.</td></tr>{% endfor %}
+      <tr class="bfnone" style="display:none"><td colspan="9" class="muted">No pending requests for this filter.</td></tr></tbody>
   </table></div>
-  <h3>✔ Completed (last 3 days, {{ board.done|length }})</h3>
+  <h3>✔ Completed (last 3 days, <span id="bfDoneN">{{ board.done|length }}</span>)</h3>
   <div class="tablewrap"><table>
     <thead><tr><th>Completed</th><th>Request by</th><th>Party</th><th>Model</th><th class="num">Qty</th><th>Operator</th><th>Took</th></tr></thead>
     <tbody>{% for r in board.done %}
-      <tr><td><span class="tag ok">done {{ r.closed_at|dt }}</span></td><td>{{ r.made_by }}</td><td><b>{{ r.party }}</b></td>
+      <tr class="bfrow bfdone" data-model="{{ r.model }}" data-op="{{ r.operator_name or '' }}"><td><span class="tag ok">done {{ r.closed_at|dt }}</span></td><td>{{ r.made_by }}</td><td><b>{{ r.party }}</b></td>
         <td class="code">{{ r.model }}</td><td class="num"><b>{{ r.qty }}</b></td><td>{{ r.operator_name or '-' }}</td>
         <td>{{ fmt_minutes(minutes_between(r.created_at, r.closed_at)) }}</td></tr>
-    {% else %}<tr><td colspan="7" class="muted">Nothing completed in the last 3 days.</td></tr>{% endfor %}</tbody>
+    {% else %}<tr><td colspan="7" class="muted">Nothing completed in the last 3 days.</td></tr>{% endfor %}
+      <tr class="bfnone" style="display:none"><td colspan="7" class="muted">Nothing completed for this filter.</td></tr></tbody>
   </table></div>
 </div>
+<script>
+  (function () {
+    const m = document.getElementById('bfModel'), o = document.getElementById('bfOp');
+    if (!m) return;
+    try { const sv = JSON.parse(localStorage.getItem('boardFilter') || '{}');
+          if (sv.m && [...m.options].some(x => x.value === sv.m)) m.value = sv.m;
+          if (sv.o && [...o.options].some(x => x.value === sv.o)) o.value = sv.o; } catch (e) {}
+    function apply() {
+      const counts = {bfpend: 0, bfdone: 0};
+      document.querySelectorAll('.board tbody').forEach(function (tb) {
+        let shown = 0, n = 0;
+        tb.querySelectorAll('tr.bfrow').forEach(function (tr) {
+          const ok = (!m.value || tr.dataset.model === m.value) && (!o.value || tr.dataset.op === o.value);
+          tr.style.display = ok ? '' : 'none';
+          if (ok) { shown++; counts[tr.classList.contains('bfpend') ? 'bfpend' : 'bfdone']++;
+                    const num = tr.querySelector('.bfnum'); if (num) num.textContent = ++n; }
+        });
+        const none = tb.querySelector('tr.bfnone');
+        if (none) none.style.display = (!shown && tb.querySelector('tr.bfrow')) ? '' : 'none';
+      });
+      document.getElementById('bfPendN').textContent = counts.bfpend;
+      document.getElementById('bfDoneN').textContent = counts.bfdone;
+      try { localStorage.setItem('boardFilter', JSON.stringify({m: m.value, o: o.value})); } catch (e) {}
+    }
+    m.addEventListener('change', apply); o.addEventListener('change', apply);
+    document.getElementById('bfClear').addEventListener('click', function () { m.value = ''; o.value = ''; apply(); });
+    apply();
+  })();
+</script>
 {% endif %}
