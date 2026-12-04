@@ -11,7 +11,7 @@
       {% for o in all_rows|map(attribute='operator_name')|reject('none')|unique|sort %}<option>{{ o }}</option>{% endfor %}</select></label>
     <button type="button" class="btn alt" id="bfClear">Show all</button>
   </div>
-  <h3>⏳ Pending (<span id="bfPendN">{{ board.pending|length }}</span>) - first come first</h3>
+  <h3>⏳ Pending (<span id="bfPendN">{{ board.pending|length }}</span>) - in cutting order</h3>
   <div class="tablewrap"><table>
     <thead><tr><th>#</th><th>Requested</th><th>Request by</th><th>Party</th><th>Model</th><th class="num">Qty</th><th>Lots to cut</th><th>Operator</th><th>Waiting</th></tr></thead>
     <tbody>{% for r in board.pending %}

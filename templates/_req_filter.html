@@ -1,0 +1,33 @@
+{# needs: rows; optional default_op. Filters the .rqrow rows that follow it on the page. #}
+<div class="filters rqfilter">
+  <label>Machine <select class="rqModel"><option value="">All</option>
+    {% for m in rows|map(attribute='model')|unique|sort %}<option>{{ m }}</option>{% endfor %}</select></label>
+  <label>Operator <select class="rqOp"><option value="">All</option>
+    {% for o in rows|map(attribute='operator_name')|reject('none')|unique|sort %}<option>{{ o }}</option>{% endfor %}</select></label>
+  <button type="button" class="btn alt rqAll">Show all</button>
+  <span class="muted small">Showing <b class="rqN">{{ rows|length }}</b> of {{ rows|length }}</span>
+</div>
+<script>
+  (function () {
+    const box = document.currentScript.previousElementSibling;
+    const m = box.querySelector('.rqModel'), o = box.querySelector('.rqOp');
+    const key = 'reqFilter:' + location.pathname;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+    const has = (sel, v) => [...sel.options].some(x => x.value === v);
+    if (saved) { if (has(m, saved.m)) m.value = saved.m; if (has(o, saved.o)) o.value = saved.o; }
+    else if (has(o, {{ (default_op or '')|tojson }})) { o.value = {{ (default_op or '')|tojson }}; }
+    function apply() {
+      let n = 0;
+      document.querySelectorAll('tr.rqrow').forEach(function (tr) {
+        const ok = (!m.value || tr.dataset.model === m.value) && (!o.value || tr.dataset.op === o.value);
+        tr.style.display = ok ? '' : 'none'; if (ok) n++;
+      });
+      box.querySelector('.rqN').textContent = n;
+      try { localStorage.setItem(key, JSON.stringify({m: m.value, o: o.value})); } catch (e) {}
+    }
+    m.addEventListener('change', apply); o.addEventListener('change', apply);
+    box.querySelector('.rqAll').addEventListener('click', function () { m.value = ''; o.value = ''; apply(); });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
+  })();
+</script>

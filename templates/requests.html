@@ -27,5 +27,6 @@
 </form>
 
 <h2>{{ rows|length }} requests</h2>
+{% if status == 'pending' %}<p class="muted small">Listed in cutting order (first come first unless admin moved it).{% if me.role == 'admin' %} Use ▲ ▼ or ⤒ top to change an operator's cutting order.{% endif %}</p>{% endif %}
 {% include '_requests_table.html' with context %}
 {% endblock %}

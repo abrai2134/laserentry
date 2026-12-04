@@ -2,13 +2,21 @@
 <div class="tablewrap"><table>
   <thead><tr><th>#</th><th>Date / time</th><th>Request by</th><th>Party</th><th>Model</th><th class="num">Qty</th><th>Operator</th><th>Status</th><th>Remarks</th><th></th></tr></thead>
   <tbody>{% for r in rows %}
-    <tr><td class="muted">{{ r.id }}</td><td>{{ r.created_at|dt }}</td><td>{{ r.made_by }}</td><td><b>{{ r.party }}</b></td>
+    <tr class="rqrow" data-model="{{ r.model }}" data-op="{{ r.operator_name or '' }}"><td class="muted">{{ r.id }}</td><td>{{ r.created_at|dt }}</td><td>{{ r.made_by }}</td><td><b>{{ r.party }}</b></td>
       <td class="code">{{ r.model }}</td><td class="num"><b>{{ r.qty }}</b></td>
       <td>{{ r.operator_name or '-' }}{% if r.unit_name %} <span class="muted small">({{ r.unit_name }})</span>{% endif %}</td>
       <td>{% if r.status == 'pending' %}<span class="tag run">pending {{ fmt_minutes(minutes_between(r.created_at, now_str())) }}</span>
           {% elif r.status == 'done' %}<span class="tag ok">done {{ r.closed_at|dt }}</span>{% else %}<span class="tag late">cancelled</span>{% endif %}</td>
       <td style="white-space:normal">{% include '_lots.html' %}{% if r.remarks %}<div>{{ r.remarks }}</div>{% endif %}</td>
-      <td>{% if me.role == 'admin' or r.operator_id == me.id or r.user_id == me.id %}
+      <td>{% if me.role == 'admin' and r.status == 'pending' %}
+        <form method="post" action="{{ url_for('requests_page') }}" class="inline order">
+          <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="id" value="{{ r.id }}">
+          <input type="hidden" name="action" value="up">
+          <button class="link" title="Move up in this operator's cutting order">▲</button>
+          <button class="link" title="Move down" onclick="this.form.querySelector('[name=action]').value='down'">▼</button>
+          <button class="link" title="Make it next to cut" onclick="this.form.querySelector('[name=action]').value='top'">⤒ top</button>
+        </form>{% endif %}
+        {% if me.role == 'admin' or r.operator_id == me.id or r.user_id == me.id %}
         <form method="post" action="{{ url_for('requests_page') }}" class="inline">
           <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="id" value="{{ r.id }}">
           <input type="hidden" name="action" value="{{ 'done' if r.status == 'pending' else 'reopen' }}">

@@ -239,6 +239,11 @@ def init_db():
         db.execute("DROP TABLE laser_requests_old")
     if "requester_ip" not in [r[1] for r in db.execute("PRAGMA table_info(laser_requests)")]:
         db.execute("ALTER TABLE laser_requests ADD COLUMN requester_ip TEXT")
+    # cutting order of requests (admin can move them); existing ones keep first-come order
+    if "queue_pos" not in [r[1] for r in db.execute("PRAGMA table_info(laser_requests)")]:
+        db.execute("ALTER TABLE laser_requests ADD COLUMN queue_pos REAL")
+        for i, r in enumerate(db.execute("SELECT id FROM laser_requests ORDER BY created_at, id").fetchall(), 1):
+            db.execute("UPDATE laser_requests SET queue_pos=? WHERE id=?", (i, r[0]))
     # split OUT lines remember the lot (original line) they came from
     if "lot_id" not in [r[1] for r in db.execute("PRAGMA table_info(bending)")]:
         db.execute("ALTER TABLE bending ADD COLUMN lot_id INTEGER")
@@ -495,7 +500,7 @@ def home():
     today_count = db.execute(
         "SELECT COUNT(*), COALESCE(SUM(qty),0) FROM entries WHERE user_id=? AND substr(cut_start,1,10)=?",
         (me["id"], today)).fetchone()
-    my_requests = request_rows("r.status='pending' AND r.operator_id=?", (me["id"],))
+    my_requests = request_rows("r.status='pending'")
     return render_template("home.html", running=running, recent=recent, today_count=today_count,
                            my_requests=my_requests,
                            waiting=bending_waiting(me), units=db.execute("SELECT * FROM units ORDER BY name").fetchall(),
@@ -1049,7 +1054,8 @@ def request_rows(where="1=1", params=()):
         "cl.full_name AS closed_by_name FROM laser_requests r LEFT JOIN users us ON us.id=r.user_id "
         "LEFT JOIN users op ON op.id=r.operator_id LEFT JOIN units un ON un.id=op.unit_id "
         "LEFT JOIN machines mc ON mc.id=r.machine_id "
-        f"LEFT JOIN users cl ON cl.id=r.closed_by WHERE {where} ORDER BY r.created_at, r.id", params).fetchall()
+        f"LEFT JOIN users cl ON cl.id=r.closed_by WHERE {where} "
+        "ORDER BY COALESCE(r.queue_pos, r.id), r.created_at, r.id", params).fetchall()
 
 
 def save_request(f, lists, user_id, ip=None):
@@ -1075,13 +1081,14 @@ def save_request(f, lists, user_id, ip=None):
         db.rollback()
         flash("This request was just saved. Not saved again.", "error")
         return None
+    last = db.execute("SELECT MAX(queue_pos) FROM laser_requests").fetchone()[0] or 0
     cur = db.execute("INSERT INTO laser_requests(created_at, user_id, made_by, party, machine_id, model, qty, "
-                     "operator_id, remarks, requester_ip) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                     "operator_id, remarks, requester_ip, queue_pos) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                      (now_str(), user_id, made_by, party, machine["id"], machine["name"], qty,
-                      operator["id"], f.get("remarks", "").strip()[:300], ip))
+                      operator["id"], f.get("remarks", "").strip()[:300], ip, int(last) + 1))
     db.commit()
-    pos = db.execute("SELECT COUNT(*) FROM laser_requests WHERE status='pending' AND operator_id=? AND id<=?",
-                     (operator["id"], cur.lastrowid)).fetchone()[0]
+    pos = db.execute("SELECT COUNT(*) FROM laser_requests WHERE status='pending' AND operator_id=? AND queue_pos<=?",
+                     (operator["id"], int(last) + 1)).fetchone()[0]
     n = lots_needed(qty, machine["lot_size"])
     flash(f"Request #{cur.lastrowid} saved: {party} - {machine['name']} x {qty} for "
           f"{operator['full_name']}" + (f" (cut {n} lot{'s' if n > 1 else ''} of {machine['lot_size']})" if n else "")
@@ -1174,6 +1181,29 @@ def requests_page():
     if request.method == "POST":
         f = request.form
         action = f.get("action", "add")
+        if action in ("up", "down", "top"):
+            if not is_admin:
+                abort(403)
+            r = db.execute("SELECT * FROM laser_requests WHERE id=? AND status='pending'", (f.get("id"),)).fetchone()
+            if r:
+                # move within the same operator's pending queue
+                q = [x for x in db.execute("SELECT id, queue_pos FROM laser_requests WHERE status='pending' "
+                                           "AND operator_id IS ? ORDER BY COALESCE(queue_pos, id), id",
+                                           (r["operator_id"],)).fetchall()]
+                ids = [x["id"] for x in q]
+                i = ids.index(r["id"])
+                j = {"up": i - 1, "down": i + 1, "top": 0}[action]
+                if 0 <= j < len(ids) and j != i:
+                    ids.insert(j, ids.pop(i))
+                    slots = sorted((x["queue_pos"] if x["queue_pos"] is not None else x["id"]) for x in q)
+                    for rid, pos in zip(ids, slots):
+                        db.execute("UPDATE laser_requests SET queue_pos=? WHERE id=?", (pos, rid))
+                    log_change(me, f"Request #{r['id']} ({r['party']} - {r['model']}) moved "
+                                   f"{ {'up': 'up', 'down': 'down', 'top': 'to the top'}[action] } in the cutting order "
+                                   f"(now no. {j + 1} for its operator).")
+                    db.commit()
+                    flash(f"Request #{r['id']} is now no. {j + 1} in its operator's cutting order.", "ok")
+            return redirect(request.referrer or url_for("requests_page"))
         if action == "delete":
             r = db.execute("SELECT * FROM laser_requests WHERE id=?", (f.get("id"),)).fetchone()
             if not r:

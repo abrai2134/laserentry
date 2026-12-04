@@ -105,3 +105,4 @@ tr.justsaved td { background:#dcfce7; }
 .row input.lotin { flex:0 1 100px; }
 .lots { display:inline-block; background:#fef3c7; color:#92400e; font-weight:800; padding:2px 8px; border-radius:6px; white-space:nowrap; }
 .boardfilter { margin:6px 0 4px; }
+form.order .link { font-size:15px; padding:0 3px; }
