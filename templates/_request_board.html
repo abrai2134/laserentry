@@ -12,7 +12,7 @@
     <button type="button" class="btn alt" id="bfClear">Show all</button>
   </div>
   <h3>⏳ Pending (<span id="bfPendN">{{ board.pending|length }}</span>) - in cutting order</h3>
-  <div class="tablewrap"><table>
+  <div class="tablewrap"><table class="boardtbl">
     <thead><tr><th>#</th><th>Requested</th><th>Request by</th><th>Party</th><th>Model</th><th class="num">Qty</th><th>Lots to cut</th><th>Operator</th><th>Waiting</th></tr></thead>
     <tbody>{% for r in board.pending %}
       <tr class="bfrow bfpend" data-model="{{ r.model }}" data-op="{{ r.operator_name or '' }}"><td class="muted bfnum">{{ loop.index }}</td><td>{{ r.created_at|dt }}</td><td>{{ r.made_by }}</td><td><b>{{ r.party }}</b></td>
@@ -22,7 +22,7 @@
       <tr class="bfnone" style="display:none"><td colspan="9" class="muted">No pending requests for this filter.</td></tr></tbody>
   </table></div>
   <h3>✔ Completed (last 3 days, <span id="bfDoneN">{{ board.done|length }}</span>)</h3>
-  <div class="tablewrap"><table>
+  <div class="tablewrap"><table class="boardtbl">
     <thead><tr><th>Completed</th><th>Request by</th><th>Party</th><th>Model</th><th class="num">Qty</th><th>Operator</th><th>Took</th></tr></thead>
     <tbody>{% for r in board.done %}
       <tr class="bfrow bfdone" data-model="{{ r.model }}" data-op="{{ r.operator_name or '' }}"><td><span class="tag ok">done {{ r.closed_at|dt }}</span></td><td>{{ r.made_by }}</td><td><b>{{ r.party }}</b></td>

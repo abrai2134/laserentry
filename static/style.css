@@ -106,3 +106,21 @@ tr.justsaved td { background:#dcfce7; }
 .lots { display:inline-block; background:#fef3c7; color:#92400e; font-weight:800; padding:2px 8px; border-radius:6px; white-space:nowrap; }
 .boardfilter { margin:6px 0 4px; }
 form.order .link { font-size:15px; padding:0 3px; }
+/* requests table: no sideways scrolling */
+table.reqtable td { white-space:normal; }
+table.reqtable td:first-child { white-space:nowrap; }
+table.reqtable .qtybig { font-size:16px; }
+table.reqtable .reqacts { width:1%; white-space:nowrap; }
+table.reqtable .reqacts .actline { margin-top:6px; display:flex; gap:6px; align-items:center; }
+table.reqtable .reqacts .link { font-size:15px; }
+@media (max-width:760px) {
+  table.reqtable thead { display:none; }
+  table.reqtable, table.reqtable tbody, table.reqtable tr, table.reqtable td { display:block; width:auto; }
+  table.reqtable tr { border-bottom:6px solid var(--bg); padding:6px 0; }
+  table.reqtable td { border:0; padding:4px 12px; }
+  table.reqtable td:first-child { white-space:normal; }
+  table.reqtable .reqacts { width:auto; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  table.reqtable .reqacts .actline { margin-top:0; }
+}
+table.boardtbl td { white-space:normal; }
+table.boardtbl td:nth-child(2) { white-space:nowrap; }
