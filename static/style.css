@@ -124,3 +124,4 @@ table.reqtable .reqacts .link { font-size:15px; }
 }
 table.boardtbl td { white-space:normal; }
 table.boardtbl td:nth-child(2) { white-space:nowrap; }
+.btn.editbtn { background:#2563eb; padding:5px 10px; font-size:13px; }

@@ -2,6 +2,7 @@
 {% block body %}
 <form class="card narrowish" method="post"><input type="hidden" name="csrf" value="{{ csrf_token }}">
   <h1>Edit request #{{ rq.id }}</h1>
+  <p>Change <b>Party, Model, Qty, Operator</b>, Request By or Remarks, then press SAVE CHANGES.</p>
   <p class="muted small">Requested {{ rq.created_at|dt }} - the time stays the same, so its place in the queue does not change.</p>
   {% include '_request_form.html' with context %}
   <div class="row">
